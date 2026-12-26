@@ -1289,6 +1289,80 @@
     </a>
   </div>
 
+  <!-- AUDIT MODAL POPUP -->
+  <style>
+    .belik-modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .belik-modal-backdrop.open { display: flex; }
+    .belik-modal {
+      position: relative; width: 100%; max-width: 460px;
+      background: linear-gradient(180deg, #162033 0%, #0b1120 100%);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 20px; padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+    }
+    .belik-modal-close {
+      position: absolute; top: 14px; right: 16px;
+      background: transparent; border: none; color: #94a3b8;
+      font-size: 24px; line-height: 1; cursor: pointer; padding: 4px 8px;
+    }
+    .belik-modal-close:hover { color: #fff; }
+    .belik-modal-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; color: #fff; }
+    .belik-modal-sub { font-size: 14px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+    .belik-modal-summary {
+      background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #fde68a;
+      margin-bottom: 18px; line-height: 1.45;
+    }
+    .belik-input {
+      width: 100%; padding: 13px 16px; margin-bottom: 12px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px; color: #fff; font-size: 15px; outline: none;
+    }
+    .belik-input:focus { border-color: #d4af37; }
+    .belik-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+    .belik-modal-err { color: #f87171; font-size: 13px; margin-bottom: 10px; display: none; }
+    .belik-modal-tg {
+      display: block; text-align: center; margin-top: 14px;
+      font-size: 13px; color: #38bdf8; text-decoration: none;
+    }
+    .belik-modal-tg:hover { text-decoration: underline; }
+    .belik-modal-success { display: none; text-align: center; padding: 14px 0; }
+    .belik-modal-success h3 { font-size: 20px; color: #4ade80; margin-bottom: 10px; }
+    .belik-modal-success p { font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+  </style>
+
+  <div class="belik-modal-backdrop" id="audit-modal-backdrop" aria-hidden="true">
+    <div class="belik-modal" role="dialog" aria-modal="true">
+      <button type="button" class="belik-modal-close" id="audit-modal-close" aria-label="Закрыть">&times;</button>
+      <div id="audit-form-wrap">
+        <div class="belik-modal-title font-serif">Отправить на аудит адвокату</div>
+        <div class="belik-modal-sub">Оставьте контакты — адвокат Белик Г.П. изучит параметры дела и свяжется с вами.</div>
+        <div class="belik-modal-summary" id="modal-quiz-summary"></div>
+        <form id="audit-lead-form">
+          <input type="text" class="belik-input" id="lead-name" placeholder="Ваше имя" required minlength="2" maxlength="80" />
+          <input type="tel" class="belik-input" id="lead-phone" placeholder="+7 (999) 000-00-00" required maxlength="40" />
+          <input type="text" class="belik-hp" id="lead-website" tabindex="-1" autocomplete="off" />
+          <div class="belik-modal-err" id="lead-err"></div>
+          <button type="submit" class="btn-primary" id="lead-submit-btn" style="width:100%; justify-content:center;">
+            <span>Отправить заявку</span>
+          </button>
+        </form>
+        <a id="modal-tg-fallback" href="https://t.me/Belik_Galina_Pavlovna" target="_blank" rel="noopener" class="belik-modal-tg">
+          Или написать сразу в Telegram →
+        </a>
+      </div>
+      <div class="belik-modal-success" id="audit-success-wrap">
+        <h3>✓ Заявка отправлена</h3>
+        <p>Параметры спора переданы адвокату Белик Г.П. Мы свяжемся с вами по указанному номеру.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div class="toast-notify" id="toast-notify">
     <span style="color:var(--gold); font-size:18px;">✓</span>
@@ -1322,17 +1396,113 @@
       function updateSummary() {
         var summaryEl = document.getElementById('quiz-summary');
         var sendBtn = document.getElementById('quiz-send-btn');
+        var modalSummaryEl = document.getElementById('modal-quiz-summary');
+        var modalTgEl = document.getElementById('modal-tg-fallback');
         if (!summaryEl || !sendBtn) return;
         var text = selectedArea + ' • ' + selectedStage + ' • ' + selectedSum;
         summaryEl.textContent = text;
+        if (modalSummaryEl) modalSummaryEl.textContent = text;
 
         var tgMessage = 'Здравствуйте, Галина Павловна! Нужна юридическая помощь по ситуации:\n' +
           '• Область: ' + selectedArea + '\n' +
           '• Стадия: ' + selectedStage + '\n' +
           '• Сумма/актив: ' + selectedSum;
-        sendBtn.href = 'https://t.me/Belik_Galina_Pavlovna?text=' + encodeURIComponent(tgMessage);
+        var tgHref = 'https://t.me/Belik_Galina_Pavlovna?text=' + encodeURIComponent(tgMessage);
+        sendBtn.href = tgHref;
+        if (modalTgEl) modalTgEl.href = tgHref;
       }
       updateSummary();
+
+      // 1.1 Quiz Modal Popup & Protected Cloud Function Submit
+      var modalBackdrop = document.getElementById('audit-modal-backdrop');
+      var modalClose = document.getElementById('audit-modal-close');
+      var quizSendBtn = document.getElementById('quiz-send-btn');
+      var leadForm = document.getElementById('audit-lead-form');
+      var leadErr = document.getElementById('lead-err');
+      var leadSubmitBtn = document.getElementById('lead-submit-btn');
+      var formWrap = document.getElementById('audit-form-wrap');
+      var successWrap = document.getElementById('audit-success-wrap');
+
+      function openAuditModal(e) {
+        if (e) e.preventDefault();
+        if (!modalBackdrop) return;
+        updateSummary();
+        if (formWrap) formWrap.style.display = 'block';
+        if (successWrap) successWrap.style.display = 'none';
+        if (leadErr) leadErr.style.display = 'none';
+        modalBackdrop.classList.add('open');
+      }
+      function closeAuditModal() {
+        if (modalBackdrop) modalBackdrop.classList.remove('open');
+      }
+      if (quizSendBtn) quizSendBtn.addEventListener('click', openAuditModal);
+      if (modalClose) modalClose.addEventListener('click', closeAuditModal);
+      if (modalBackdrop) {
+        modalBackdrop.addEventListener('click', function(ev) {
+          if (ev.target === modalBackdrop) closeAuditModal();
+        });
+      }
+
+      if (leadForm) {
+        leadForm.addEventListener('submit', function(ev) {
+          ev.preventDefault();
+          var nameVal = (document.getElementById('lead-name').value || '').trim();
+          var phoneVal = (document.getElementById('lead-phone').value || '').trim();
+          var hpVal = (document.getElementById('lead-website').value || '').trim();
+          if (nameVal.length < 2 || phoneVal.replace(/\D/g, '').length < 10) {
+            leadErr.textContent = 'Пожалуйста, укажите корректное имя и номер телефона.';
+            leadErr.style.display = 'block';
+            return;
+          }
+          leadErr.style.display = 'none';
+          leadSubmitBtn.disabled = true;
+          leadSubmitBtn.querySelector('span').textContent = 'Отправка...';
+
+          var params = new URLSearchParams(window.location.search);
+          var utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid'];
+          var utmParts = [];
+          utmKeys.forEach(function(k) {
+            if (params.get(k)) utmParts.push(k + '=' + params.get(k));
+          });
+
+          fetch('https://functions.yandexcloud.net/d4en4na5g5jn5e7bi1dm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: nameVal,
+              phone: phoneVal,
+              area: selectedArea,
+              stage: selectedStage,
+              amount: selectedSum,
+              website: hpVal,
+              utm: utmParts.join('&'),
+              page_url: window.location.href
+            })
+          })
+          .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
+          .then(function(res) {
+            if (res.status === 200 && res.data && res.data.ok) {
+              if (formWrap) formWrap.style.display = 'none';
+              if (successWrap) successWrap.style.display = 'block';
+              if (typeof ym === 'function') {
+                try { ym(111151602, 'reachGoal', 'quiz_lead'); } catch (e) {}
+              }
+              leadForm.reset();
+            } else {
+              leadErr.textContent = (res.data && res.data.error) ? res.data.error : 'Ошибка отправки. Попробуйте ещё раз или напишите в Telegram.';
+              leadErr.style.display = 'block';
+            }
+          })
+          .catch(function() {
+            leadErr.textContent = 'Сетевая ошибка. Попробуйте ещё раз или напишите в Telegram.';
+            leadErr.style.display = 'block';
+          })
+          .finally(function() {
+            leadSubmitBtn.disabled = false;
+            leadSubmitBtn.querySelector('span').textContent = 'Отправить заявку';
+          });
+        });
+      }
 
       // 2. Slider Controls
       var track = document.getElementById('tg-posts-container');
